@@ -1208,7 +1208,7 @@
     </div>
 
     <script>
-       // Configuración del servidor JSON - VERSIÓN COMPLETA MEJORADA
+// Configuración del servidor JSON - VERSIÓN COMPLETA CON REPORTES
 let SERVER_URL = localStorage.getItem('lensor_server_url') || 'https://lensor-backend.onrender.com';
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -1629,6 +1629,235 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
+    // FUNCIÓN PARA MOSTRAR REPORTE DE ENTREGA
+    function mostrarReporte(index) {
+        entregaActualReporte = entregas[index];
+        const entrega = entregaActualReporte;
+        const ganancia = (entrega.precioVenta - entrega.costo) * entrega.cantidad;
+        
+        let productosHTML = '';
+        if (entrega.tipo === 'suelto' && entrega.productos) {
+            productosHTML = `
+                <div class="reporte-section">
+                    <h3><i class="fas fa-boxes"></i> Productos Incluidos</h3>
+                    <ul>
+                        ${entrega.productos.map(p => `<li><strong>${p.nombre}</strong> - Cantidad: ${p.cantidad}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+        
+        let fotosHTML = '';
+        if (entrega.fotos && entrega.fotos.length > 0) {
+            fotosHTML = `
+                <div class="reporte-section">
+                    <h3><i class="fas fa-camera"></i> Fotos de Etiquetas</h3>
+                    <div class="reporte-fotos">
+                        ${entrega.fotos.map((foto, i) => `
+                            <img src="${foto}" alt="Foto etiqueta ${i+1}" class="reporte-foto" data-imagen="${foto}">
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        let seriesHTML = '';
+        if (entrega.series && entrega.series.length > 0) {
+            seriesHTML = `
+                <div class="reporte-section">
+                    <h3><i class="fas fa-barcode"></i> Números de Serie</h3>
+                    <ul>
+                        ${entrega.series.map(serie => `<li>${serie}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+        
+        contenidoReporte.innerHTML = `
+            <div class="reporte-section">
+                <h3><i class="fas fa-info-circle"></i> Información General</h3>
+                <div class="reporte-grid">
+                    <div class="reporte-item">
+                        <strong>Tipo de Entrega:</strong> ${entrega.tipo === 'kit' ? 'Kit de Cámaras' : 'Equipo Suelto'}
+                    </div>
+                    ${entrega.tipo === 'kit' ? `<div class="reporte-item"><strong>Cámaras en Kit:</strong> ${entrega.cantidadCamaras}</div>` : ''}
+                    <div class="reporte-item">
+                        <strong>Proveedor:</strong> ${entrega.proveedor}
+                    </div>
+                    <div class="reporte-item">
+                        <strong>Marca:</strong> ${entrega.marca}
+                    </div>
+                    <div class="reporte-item">
+                        <strong>Fecha de Entrega:</strong> ${entrega.fecha}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="reporte-section">
+                <h3><i class="fas fa-user"></i> Información del Cliente</h3>
+                <div class="reporte-grid">
+                    <div class="reporte-item">
+                        <strong>Nombre:</strong> ${entrega.nombreCliente}
+                    </div>
+                    <div class="reporte-item">
+                        <strong>Teléfono:</strong> ${entrega.telefonoCliente}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="reporte-section">
+                <h3><i class="fas fa-money-bill-wave"></i> Información Financiera</h3>
+                <div class="reporte-grid">
+                    <div class="reporte-item">
+                        <strong>Costo Total:</strong> Q${entrega.costo.toFixed(2)}
+                    </div>
+                    <div class="reporte-item">
+                        <strong>Precio de Venta:</strong> Q${entrega.precioVenta.toFixed(2)}
+                    </div>
+                    <div class="reporte-item">
+                        <strong>Cantidad:</strong> ${entrega.cantidad}
+                    </div>
+                    <div class="reporte-item">
+                        <strong>Ganancia:</strong> <span style="color: ${ganancia >= 0 ? 'green' : 'red'}; font-weight: bold;">Q${ganancia.toFixed(2)}</span>
+                    </div>
+                </div>
+            </div>
+            
+            ${productosHTML}
+            ${seriesHTML}
+            ${fotosHTML}
+            
+            <div class="reporte-section">
+                <div class="verificado-badge">
+                    <i class="fas fa-check-circle"></i> ENTREGA VERIFICADA
+                </div>
+                <p style="margin-top: 10px; font-style: italic;">Reporte generado el ${new Date().toLocaleDateString('es-GT')}</p>
+            </div>
+        `;
+        
+        modalReporte.style.display = 'block';
+        
+        // Agregar eventos para ampliar imágenes
+        document.querySelectorAll('.reporte-foto').forEach(img => {
+            img.addEventListener('click', function() {
+                const src = this.getAttribute('data-imagen') || this.src;
+                imagenAmpliada.src = src;
+                modalImagen.style.display = 'flex';
+            });
+        });
+    }
+    
+    // FUNCIÓN PARA DESCARGAR REPORTE
+    function descargarReporteCompleto() {
+        if (!entregaActualReporte) return;
+        
+        const entrega = entregaActualReporte;
+        const ganancia = (entrega.precioVenta - entrega.costo) * entrega.cantidad;
+        
+        // Crear contenido HTML para el reporte
+        let productosHTML = '';
+        if (entrega.tipo === 'suelto' && entrega.productos) {
+            productosHTML = `
+                <h3>Productos Incluidos</h3>
+                <ul>
+                    ${entrega.productos.map(p => `<li><strong>${p.nombre}</strong> - Cantidad: ${p.cantidad}</li>`).join('')}
+                </ul>
+            `;
+        }
+        
+        let seriesHTML = '';
+        if (entrega.series && entrega.series.length > 0) {
+            seriesHTML = `
+                <h3>Números de Serie</h3>
+                <ul>
+                    ${entrega.series.map(serie => `<li>${serie}</li>`).join('')}
+                </ul>
+            `;
+        }
+        
+        const contenido = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <title>Reporte de Entrega - LENSOR</title>
+                <style>
+                    body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
+                    h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+                    h2 { color: #2c3e50; margin-top: 25px; }
+                    h3 { color: #2c3e50; margin-top: 20px; }
+                    .section { margin-bottom: 25px; }
+                    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+                    .item { margin-bottom: 8px; }
+                    .badge { background: #27ae60; color: white; padding: 5px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; display: inline-block; }
+                    .footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid #ddd; font-style: italic; }
+                    @media print {
+                        body { margin: 0; }
+                        .no-print { display: none; }
+                    }
+                </style>
+            </head>
+            <body>
+                <h1><i class="fas fa-file-alt"></i> Reporte de Entrega - LENSOR</h1>
+                
+                <div class="section">
+                    <h2>Información General</h2>
+                    <div class="grid">
+                        <div class="item"><strong>Tipo de Entrega:</strong> ${entrega.tipo === 'kit' ? 'Kit de Cámaras' : 'Equipo Suelto'}</div>
+                        ${entrega.tipo === 'kit' ? `<div class="item"><strong>Cámaras en Kit:</strong> ${entrega.cantidadCamaras}</div>` : ''}
+                        <div class="item"><strong>Proveedor:</strong> ${entrega.proveedor}</div>
+                        <div class="item"><strong>Marca:</strong> ${entrega.marca}</div>
+                        <div class="item"><strong>Fecha de Entrega:</strong> ${entrega.fecha}</div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h2>Información del Cliente</h2>
+                    <div class="grid">
+                        <div class="item"><strong>Nombre:</strong> ${entrega.nombreCliente}</div>
+                        <div class="item"><strong>Teléfono:</strong> ${entrega.telefonoCliente}</div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h2>Información Financiera</h2>
+                    <div class="grid">
+                        <div class="item"><strong>Costo Total:</strong> Q${entrega.costo.toFixed(2)}</div>
+                        <div class="item"><strong>Precio de Venta:</strong> Q${entrega.precioVenta.toFixed(2)}</div>
+                        <div class="item"><strong>Cantidad:</strong> ${entrega.cantidad}</div>
+                        <div class="item"><strong>Ganancia:</strong> Q${ganancia.toFixed(2)}</div>
+                    </div>
+                </div>
+                
+                ${productosHTML ? `<div class="section">${productosHTML}</div>` : ''}
+                ${seriesHTML ? `<div class="section">${seriesHTML}</div>` : ''}
+                
+                <div class="section">
+                    <span class="badge">ENTREGA VERIFICADA</span>
+                    <div class="footer">
+                        <p>Reporte generado el ${new Date().toLocaleDateString('es-GT')}</p>
+                    </div>
+                </div>
+                
+                <div class="no-print" style="margin-top: 30px; text-align: center;">
+                    <p>Este es un reporte generado por LENSOR System v1.0.3</p>
+                </div>
+            </body>
+            </html>
+        `;
+        
+        // Crear blob y descargar
+        const blob = new Blob([contenido], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reporte-entrega-${entrega.nombreCliente}-${entrega.fecha}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+    
     function mostrarEntregas() {
         if (entregas.length === 0) {
             listaEntregasElement.innerHTML = `
@@ -1666,6 +1895,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                         <span class="detalle-item">${entrega.fecha}</span>
                     </div>
+                    <div class="acciones-entrega">
+                        <button class="btn btn-info btn-sm verificar-entrega" data-index="${originalIndex}">
+                            <i class="fas fa-search"></i> Verificar Entrega
+                        </button>
+                    </div>
                 </div>
             `;
         });
@@ -1678,6 +1912,14 @@ document.addEventListener('DOMContentLoaded', function() {
             btn.addEventListener('click', function() {
                 const index = parseInt(this.getAttribute('data-index'));
                 eliminarEntrega(index);
+            });
+        });
+        
+        // Agregar eventos para verificar entrega
+        document.querySelectorAll('.verificar-entrega').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const index = parseInt(this.getAttribute('data-index'));
+                mostrarReporte(index);
             });
         });
     }
@@ -1713,8 +1955,20 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                     </div>
                 </div>
+                <div class="acciones-entrega">
+                    <button class="btn btn-info btn-sm verificar-entrega" data-index="${entregas.length - 1}">
+                        <i class="fas fa-search"></i> Verificar Entrega
+                    </button>
+                </div>
             </div>
         `;
+        
+        // Agregar evento al botón de verificar en la última entrega
+        const verificarBtn = ultimaEntregaElement.querySelector('.verificar-entrega');
+        verificarBtn.addEventListener('click', function() {
+            const index = parseInt(this.getAttribute('data-index'));
+            mostrarReporte(index);
+        });
     }
     
     function generarFiltrosMeses() {
@@ -1902,6 +2156,26 @@ document.addEventListener('DOMContentLoaded', function() {
     // Configuración del servidor
     testConnectionBtn.addEventListener('click', probarConexion);
     saveConfigBtn.addEventListener('click', guardarConfiguracion);
+    
+    // Event listeners para modales
+    closeModal.addEventListener('click', function() {
+        modalReporte.style.display = 'none';
+    });
+    
+    descargarReporte.addEventListener('click', descargarReporteCompleto);
+    
+    closeImagen.addEventListener('click', function() {
+        modalImagen.style.display = 'none';
+    });
+    
+    window.addEventListener('click', function(event) {
+        if (event.target === modalReporte) {
+            modalReporte.style.display = 'none';
+        }
+        if (event.target === modalImagen) {
+            modalImagen.style.display = 'none';
+        }
+    });
     
     // Event listeners para estado de conexión
     window.addEventListener('online', function() {
